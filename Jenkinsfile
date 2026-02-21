@@ -3,11 +3,7 @@ pipeline {
 
     stages {
 
-        stage('Clone') {
-            steps {
-                git 'https://github.com/manishvenki/Student_API'
-            }
-        }
+       
 
         stage('Build Docker Image') {
             steps {
