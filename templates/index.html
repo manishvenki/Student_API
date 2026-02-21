@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Result Dashboard</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dashboard {
+            background: rgba(255, 255, 255, 0.95);
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 20px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Responsive for mobile */
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+
+        /* Left Side: Input Form */
+        .input-section {
+            padding-right: 20px;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        h2 { color: var(--primary); font-size: 1.5rem; margin-top: 0; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button.submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button.submit-btn:hover { background: #4338ca; }
+
+        /* Right Side: Results List */
+        .results-section {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-left: 10px;
+        }
+
+        ul { list-style: none; padding: 0; margin: 0; }
+
+        .student-card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .student-card:hover { transform: translateX(5px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+        .info { flex-grow: 1; }
+        .info strong { font-size: 1.1rem; display: block; }
+        .info span { color: #64748b; font-size: 0.85rem; }
+
+        .grade-pill {
+            background: #f1f5f9;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            margin: 0 15px;
+            color: var(--primary);
+        }
+
+        .delete-btn {
+            background: #fee2e2;
+            color: var(--danger);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .delete-btn:hover { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="input-section">
+            <h2>🎓 New Entry</h2>
+            <p style="color: #64748b; font-size: 0.9rem;">Add a student to calculate their grade.</p>
+            <input type="text" id="name" placeholder="Student Name">
+            <input type="number" id="marks" placeholder="Marks (0-100)">
+            <button class="submit-btn" onclick="addStudent()">Add to Database</button>
+        </div>
+
+        <div class="results-section">
+            <h2 style="font-size: 1.2rem;">Recent Results</h2>
+            <ul id="studentList"></ul>
+        </div>
+    </div>
+
+    <script>
+        function addStudent() {
+            const name = document.getElementById("name").value;
+            const marks = document.getElementById("marks").value;
+
+            if(!name || !marks) return alert("Fill all fields!");
+
+            fetch("/students", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, marks })
+            })
+            .then(res => res.json())
+            .then(() => {
+                document.getElementById("name").value = "";
+                document.getElementById("marks").value = "";
+                loadStudents();
+            });
+        }
+
+        function deleteStudent(id) {
+            fetch(`/students/${id}`, { method: "DELETE" })
+            .then(res => res.json())
+            .then(() => loadStudents());
+        }
+
+        function loadStudents() {
+            fetch("/students")
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById("studentList");
+                list.innerHTML = "";
+                
+                // Show newest at the top
+                Object.keys(data).reverse().forEach(id => {
+                    const s = data[id];
+                    list.innerHTML += `
+                        <li class="student-card">
+                            <div class="info">
+                                <strong>${s.name}</strong>
+                                <span>Score: ${s.marks} | ${s.performance}</span>
+                            </div>
+                            <div class="grade-pill">${s.grade}</div>
+                            <button class="delete-btn" onclick="deleteStudent('${id}')">✕</button>
+                        </li>
+                    `;
+                });
+            });
+        }
+
+        window.onload = loadStudents;
+    </script>
+</body>
+</html>
